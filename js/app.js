@@ -183,8 +183,7 @@ function toggleFullscreen() {
 
 function buildQueue(mode, cat) {
   const regions = shuffle(REGIONS);
-  // En «Nombres», al acertar se enseña en pequeño una costumbre de la comunidad.
-  if (mode === 'nombres') return regions.map((r) => ({ id: r.id, theme: 'nombre', sticker: pickOne(CUSTOM_KEYS) }));
+  if (mode === 'nombres') return regions.map((r) => ({ id: r.id, theme: 'nombre' }));
   if (mode === 'banderas') return regions.map((r) => ({ id: r.id, theme: 'bandera' }));
   if (cat !== 'mix') return regions.map((r) => ({ id: r.id, theme: cat }));
   // Mezcla equilibrada: las cuatro temáticas aparecen casi el mismo número de veces.
@@ -211,10 +210,28 @@ function promptHTML(q, mode) {
 
 // Decoración de una comunidad acertada, según el modo.
 function decorFor(mode, q) {
-  if (mode === 'nombres') return { flag: true, sticker: q.sticker, outline: 'ok' };
-  if (mode === 'banderas') return { flag: true, outline: 'ok' };
+  if (mode !== 'costumbres') return { flag: true, outline: 'ok' };
   return { drawing: q.theme, outline: 'ok' };
 }
+
+// «Aprender» (modo Nombres): al acertar se abre una ventana con algo de esa comunidad.
+const LEARN_KEY = 'mapaEspana:aprender';
+const LEARN_KINDS = ['capital', ...CUSTOM_KEYS];
+const learnLabel = (kind) => (kind === 'capital' ? { icon: '🏙️', text: 'Capital' } : { icon: THEME[kind].icon, text: THEME[kind].short });
+const getLearn = () => {
+  try {
+    return localStorage.getItem(LEARN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const setLearn = (on) => {
+  try {
+    localStorage.setItem(LEARN_KEY, on ? '1' : '0');
+  } catch {
+    // sin almacenamiento: vale solo para esta partida
+  }
+};
 
 function startGame(mode, cat) {
   if (!MODES[mode]) return go('#/', true);
@@ -230,7 +247,10 @@ function startGame(mode, cat) {
     elapsed: 0,
     lastTick: performance.now(),
     locked: false,
+    paused: false,
     over: false,
+    learn: mode === 'nombres' && getLearn(),
+    lastKind: null,
   };
 
   // Vertical: barra arriba y el mapa ocupa el resto; la tarjeta y «No lo sé» flotan abajo a la derecha.
@@ -251,9 +271,19 @@ function startGame(mode, cat) {
         <div class="dock">
           <div class="feedback" aria-live="assertive"></div>
           <section class="prompt ${mode === 'costumbres' ? 'with-art' : ''}" aria-live="polite"></section>
-          <button class="btn ghost small pass" data-action="pass">🤷 No lo sé</button>
+          <div class="dock-actions">
+            ${
+              mode === 'nombres'
+                ? `<button class="btn small learn-toggle" data-action="learn" aria-pressed="${g.learn}" title="Al acertar, enseña algo de la comunidad">
+                    <span class="switch" aria-hidden="true"></span>📖 Aprender
+                  </button>`
+                : ''
+            }
+            <button class="btn ghost small pass" data-action="pass">🤷 No lo sé</button>
+          </div>
         </div>
       </div>
+      <dialog class="sheet learn-card" aria-labelledby="learn-title"></dialog>
     </main>`;
 
   const $ = (sel) => app.querySelector(sel);
@@ -286,7 +316,8 @@ function startGame(mode, cat) {
     map.setTight(true);
     const { width: vw, height: vh } = map.svg.viewBox.baseVal;
     const h = Math.max(140, Math.min((b.width * vh) / vw, b.height, (b.height - dockNeed) / (1 - FREE_CORNER)));
-    const feedbackSpace = b.width < 400 ? 130 : 108; // hueco bajo Canarias para el aviso más largo
+    // Hueco bajo Canarias para el aviso más largo (en Nombres, también para el botón «Aprender»).
+    const feedbackSpace = mode === 'nombres' ? 124 : b.width < 400 ? 130 : 108;
     const top = Math.max(0, Math.min((b.height - h) / 2, b.height - dockNeed - (1 - FREE_CORNER) * h, b.height - h - feedbackSpace));
     map.svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
     style.top = `${Math.floor(top)}px`;
@@ -304,7 +335,8 @@ function startGame(mode, cat) {
 
   const updateElapsed = () => {
     const now = performance.now();
-    if (!document.hidden && !g.over) g.elapsed += now - g.lastTick;
+    // El reloj se para con la app en segundo plano y mientras está abierta la ventana de «Aprender».
+    if (!document.hidden && !g.over && !g.paused) g.elapsed += now - g.lastTick;
     g.lastTick = now;
   };
   const tick = () => {
@@ -312,7 +344,6 @@ function startGame(mode, cat) {
     updateElapsed();
     $('.clock').textContent = `⏱️ ${fmtTime(g.elapsed)}`;
   };
-  // El tiempo no corre mientras la app está en segundo plano.
   const onVisibility = () => {
     if (document.hidden) updateElapsed();
     else g.lastTick = performance.now();
@@ -388,10 +419,7 @@ function startGame(mode, cat) {
     const cheer = pickOne(CHEERS);
     let html;
     if (mode === 'nombres') {
-      const t = THEME[q.sticker];
-      html = ok
-        ? `<strong>✓ ${cheer} ${r.name}</strong><p class="note"><span aria-hidden="true">${t.icon}</span> ${t.short}: <b>${r[q.sticker][0]}</b></p>`
-        : `<strong>✗ ${picked ? 'No. ' : ''}Era ${r.name}</strong>`;
+      html = ok ? `<strong>✓ ${cheer} ${r.name}</strong>` : `<strong>✗ ${picked ? 'No. ' : ''}Era ${r.name}</strong>`;
     } else if (mode === 'banderas') {
       html = ok
         ? `<strong>✓ ${cheer} Es la bandera de ${r.name}</strong>${q.tries ? `<p class="note">¡Lo conseguiste al intento ${q.tries + 1}!</p>` : ''}`
@@ -402,10 +430,56 @@ function startGame(mode, cat) {
     }
     setFeedback(ok ? 'ok' : 'ko', html);
     updateHud();
+    if (ok && g.learn) {
+      // Primero se ve aparecer la bandera; luego se abre la ventana de «Aprender».
+      g.pendingLearn = q.id;
+      advance = setTimeout(openLearn, 800);
+      return;
+    }
     // Pausa para ver el premio (o la respuesta correcta); tocar el mensaje la salta.
-    const delay = { nombres: [1400, 1300], banderas: [1100, 1700], costumbres: [1800, 2600] }[mode][ok ? 0 : 1];
+    const delay = { nombres: [1200, 1300], banderas: [1100, 1700], costumbres: [1800, 2600] }[mode][ok ? 0 : 1];
     advance = setTimeout(next, delay);
   }
+
+  // Ventana de «Aprender»: una cosa de la comunidad acertada (capital, plato, fiesta, personaje o monumento).
+  // Solo se cierra con «Aceptar»; mientras, el reloj no corre.
+  const learnDialog = $('.learn-card');
+  function openLearn() {
+    const id = g.pendingLearn;
+    g.pendingLearn = null;
+    if (g.over || !id) return;
+    clearTimeout(advance);
+    const r = BY_ID[id];
+    const kind = pickOne(LEARN_KINDS.filter((k) => k !== g.lastKind));
+    g.lastKind = kind;
+    const { icon, text } = learnLabel(kind);
+    const [name, note] = r[kind];
+    learnDialog.innerHTML = `
+      <form method="dialog">
+        <div class="learn-head">
+          <span class="mini-flag">${flagSVG(id)}</span>
+          <div>
+            <p class="learn-sub">📖 Aprende sobre…</p>
+            <h2 id="learn-title">${r.name}</h2>
+          </div>
+        </div>
+        <div class="learn-art" style="background:${THEME_BG[kind]}">${drawingSVG(id, kind)}</div>
+        <p class="learn-kicker"><span aria-hidden="true">${icon}</span> ${text}</p>
+        <p class="learn-name">${name}</p>
+        <p class="learn-note">${note}</p>
+        <button class="btn primary wide" value="ok" autofocus>👍 Aceptar</button>
+      </form>`;
+    updateElapsed();
+    g.paused = true;
+    learnDialog.showModal();
+  }
+  // Esc no la cierra (si el navegador la cierra igualmente, se sigue jugando).
+  learnDialog.addEventListener('cancel', (e) => e.preventDefault());
+  learnDialog.addEventListener('close', () => {
+    g.paused = false;
+    g.lastTick = performance.now();
+    next();
+  });
 
   function next() {
     if (g.over) return;
@@ -432,11 +506,20 @@ function startGame(mode, cat) {
     go('#/resultado', true);
   }
 
-  // Tocar el mensaje pasa antes a la siguiente pregunta.
-  $('.feedback').addEventListener('click', () => g.locked && $('.feedback').classList.contains('is-retry') === false && next());
+  // Tocar el mensaje pasa antes a la siguiente pregunta (o abre ya la ventana de «Aprender»).
+  $('.feedback').addEventListener('click', () => {
+    if (!g.locked || $('.feedback').classList.contains('is-retry')) return;
+    if (g.pendingLearn) openLearn();
+    else next();
+  });
   $('.game').addEventListener('click', (e) => {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action === 'pass') answer(null);
+    if (action === 'learn') {
+      g.learn = !g.learn;
+      setLearn(g.learn);
+      e.target.closest('[data-action]').setAttribute('aria-pressed', String(g.learn));
+    }
     if (action === 'quit') {
       if (!g.answers.length || confirm('¿Salir? Esta partida no se guardará.')) go('#/', true);
     }

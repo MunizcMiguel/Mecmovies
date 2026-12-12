@@ -1,5 +1,5 @@
 // Dibujos infantiles (SVG, 100×100) de las costumbres de cada comunidad:
-// plato típico, fiesta popular, personaje histórico y construcción u obra de arte.
+// plato típico, fiesta popular, personaje histórico y construcción u obra de arte (y uno común para la capital).
 
 const O = '#3b2f2f'; // contorno
 const SKIN = '#f6cba5';
@@ -402,14 +402,26 @@ const D = {
   },
 };
 
+// Capital: el mismo dibujo para todas (una ciudad con una chincheta de mapa).
+const windows = (x0, y0, cols, rows, dx, dy) =>
+  Array.from({ length: cols * rows }, (_, i) => r(x0 + (i % cols) * dx, y0 + Math.floor(i / cols) * dy, 4, 5, '#fff8d6', thin(1))).join('');
+const CAPITAL = () =>
+  p('M0,82 H100 V100 H0 Z', '#9ad06e', NS) +
+  r(6, 50, 18, 34, '#9fc5e8') + windows(10, 55, 2, 4, 6, 7) +
+  r(26, 38, 16, 46, '#f4b183') + windows(29, 43, 2, 5, 6, 7) +
+  r(58, 44, 18, 40, '#a8d5a2') + windows(62, 49, 2, 4, 6, 7) +
+  r(78, 56, 16, 28, '#f7d774') + windows(81, 61, 2, 3, 6, 7) +
+  r(42, 58, 16, 26, '#c9b3e6') + archWin(46, 70, 8, 14) +
+  p('M50,6 C37,6 29,15 29,27 C29,41 50,58 50,58 C50,58 71,41 71,27 C71,15 63,6 50,6 Z', RED) + star(50, 26, 10, GOLD);
+
 // Fondos suaves por temática.
-export const THEME_BG = { plato: '#fff1d6', fiesta: '#ffe3f1', personaje: '#e2ecff', obra: '#e3f4dc' };
+export const THEME_BG = { plato: '#fff1d6', fiesta: '#ffe3f1', personaje: '#e2ecff', obra: '#e3f4dc', capital: '#fff6c9' };
 
 const wrap = (inner) => `<g stroke="${O}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${inner}</g>`;
 
 /** Contenido SVG (sin la etiqueta <svg>) de un dibujo, en un cuadro de 100×100. */
 export function drawingInner(id, theme) {
-  return wrap(D[id][theme]());
+  return wrap(theme === 'capital' ? CAPITAL() : D[id][theme]());
 }
 
 /** Dibujo completo como <svg>. */

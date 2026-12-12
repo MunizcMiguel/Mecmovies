@@ -2,7 +2,7 @@
 // Con conexión siempre se pide la versión publicada (así los cambios se ven al recargar);
 // sin conexión se usa la última copia guardada.
 // Si se añaden o quitan archivos, actualiza FILES y sube VERSION.
-const VERSION = 'mapa-espana-v4';
+const VERSION = 'mapa-espana-v5';
 const FILES = [
   './',
   'index.html',
