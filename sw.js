@@ -1,6 +1,8 @@
 // Service worker: guarda la app para que funcione sin conexión.
-// Al publicar cambios, sube VERSION para que los dispositivos descarguen la nueva versión.
-const VERSION = 'mapa-espana-v1';
+// Con conexión siempre se pide la versión publicada (así los cambios se ven al recargar);
+// sin conexión se usa la última copia guardada.
+// Si se añaden o quitan archivos, actualiza FILES y sube VERSION.
+const VERSION = 'mapa-espana-v2';
 const FILES = [
   './',
   'index.html',
@@ -40,11 +42,17 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  // Páginas: primero la red (para coger actualizaciones), si no hay conexión, la copia guardada.
-  if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('./', { cacheName: VERSION })));
-    return;
-  }
-  // Resto de archivos: la copia guardada de esta versión, si no, la red.
-  event.respondWith(caches.match(request, { cacheName: VERSION }).then((hit) => hit || fetch(request)));
+  // Todas las páginas se guardan con la clave de la portada.
+  const key = request.mode === 'navigate' ? './' : request;
+  event.respondWith(
+    fetch(request.url, { cache: 'no-cache' })
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(VERSION).then((cache) => cache.put(key, copy)));
+        }
+        return response;
+      })
+      .catch(() => caches.match(key, { cacheName: VERSION, ignoreSearch: true }).then((hit) => hit || Response.error())),
+  );
 });

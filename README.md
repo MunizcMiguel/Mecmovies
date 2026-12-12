@@ -56,7 +56,7 @@ Una vez abierta, funciona sin conexión.
 | `icons/` | Iconos de la app |
 | `tools/` | Script que genera `js/map-data.js` |
 
-Al publicar cambios, sube `VERSION` en `sw.js` para que los dispositivos que ya tienen la app descarguen la versión nueva.
+Pages publica la rama `ccr-73336dc0-app8my`: cada cambio que llega a esa rama aparece online en uno o dos minutos. La app pide siempre la versión publicada cuando hay conexión, así que basta con recargar. Si se añaden o quitan archivos, hay que actualizar la lista `FILES` de `sw.js` y subir su `VERSION`.
 
 ### Regenerar el mapa
 
