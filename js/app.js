@@ -404,7 +404,7 @@ function startGame(mode, cat) {
     }
 
     const decor = ok ? decorFor(mode, q) : mode === 'banderas' ? { flag: true, outline: 'ko' } : null;
-    g.answers.push({ id: q.id, theme: q.theme, ok: ok && !q.tries, decor });
+    g.answers.push({ id: q.id, theme: q.theme, ok: ok && !q.tries, decor, picked: ok ? null : picked });
     g.locked = true;
     map.mark(q.id, 'hint', false);
     if (ok) {
@@ -417,16 +417,18 @@ function startGame(mode, cat) {
     }
 
     const cheer = pickOne(CHEERS);
+    // Al fallar se dice qué se tocó: así se aprende y se ve si el toque cayó en la vecina.
+    const touched = picked ? `<p class="note">👆 Tocaste ${BY_ID[picked].name}</p>` : '';
     let html;
     if (mode === 'nombres') {
-      html = ok ? `<strong>✓ ${cheer} ${r.name}</strong>` : `<strong>✗ ${picked ? 'No. ' : ''}Era ${r.name}</strong>`;
+      html = ok ? `<strong>✓ ${cheer} ${r.name}</strong>` : `<strong>✗ Era ${r.name}</strong>${touched}`;
     } else if (mode === 'banderas') {
       html = ok
         ? `<strong>✓ ${cheer} Es la bandera de ${r.name}</strong>${q.tries ? `<p class="note">¡Lo conseguiste al intento ${q.tries + 1}!</p>` : ''}`
         : `<strong>Era la bandera de ${r.name}</strong>`;
     } else {
       const note = `<p class="note">${r[q.theme][1]}</p>`;
-      html = ok ? `<strong>✓ ${cheer} ${r.name}</strong>${note}` : `<strong>✗ ${picked ? 'No. ' : ''}Era ${r.name}</strong>${note}`;
+      html = ok ? `<strong>✓ ${cheer} ${r.name}</strong>${note}` : `<strong>✗ Era ${r.name}</strong>${touched || note}`;
     }
     setFeedback(ok ? 'ok' : 'ko', html);
     updateHud();
@@ -560,10 +562,11 @@ function renderResult(res) {
 
   const missItem = (a) => {
     const r = BY_ID[a.id];
+    const touched = a.picked && BY_ID[a.picked] ? `<br><small class="touched">👆 Tocaste ${BY_ID[a.picked].name}</small>` : '';
     if (mode === 'costumbres') {
-      return `<li><span class="mini-art" style="background:${THEME_BG[a.theme]}">${drawingSVG(a.id, a.theme)}</span><span><strong>${r[a.theme][0]}</strong> → ${r.name}<br><small>${r[a.theme][1]}</small></span></li>`;
+      return `<li><span class="mini-art" style="background:${THEME_BG[a.theme]}">${drawingSVG(a.id, a.theme)}</span><span><strong>${r[a.theme][0]}</strong> → ${r.name}<br><small>${r[a.theme][1]}</small>${touched}</span></li>`;
     }
-    return `<li><span class="mini-flag">${flagSVG(a.id)}</span><span><strong>${r.name}</strong>${mode === 'banderas' && a.decor?.outline === 'ok' ? '<br><small>La encontraste, pero no a la primera.</small>' : ''}</span></li>`;
+    return `<li><span class="mini-flag">${flagSVG(a.id)}</span><span><strong>${r.name}</strong>${mode === 'banderas' && a.decor?.outline === 'ok' ? '<br><small>La encontraste, pero no a la primera.</small>' : touched}</span></li>`;
   };
 
   app.innerHTML = `

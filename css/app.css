@@ -343,6 +343,10 @@ h2 {
 .map.choropleth .region {
   cursor: pointer;
 }
+/* Un toque es de la comunidad que tiene ese punto dentro, nunca del borde de la vecina. */
+.map.interactive .region {
+  pointer-events: fill;
+}
 @media (hover: hover) {
   .map.interactive .region:hover {
     fill: var(--spain-hover);
@@ -1735,4 +1739,7 @@ th:nth-child(n + 2) {
     animation: none;
     fill: #ffd84d;
   }
+}
+.review small.touched {
+  color: var(--bad-ink);
 }

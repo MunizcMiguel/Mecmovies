@@ -12,7 +12,7 @@ El mapa tiene mar con olas, barquitos y los países vecinos. Las animaciones son
 
 En el móvil en vertical el mapa ocupa todo el ancho de la pantalla y la tarjeta con la pregunta y el botón «No lo sé» flotan abajo a la derecha, sobre Argelia y el mar, sin tapar España. En horizontal y en el ordenador, la tarjeta va en una columna a la izquierda del mapa.
 
-En cada partida salen las 17 comunidades una vez. El botón «No lo sé» enseña la respuesta y cuenta como fallo. Al final se dan de una a tres estrellas y un mapa con todo lo conseguido.
+En cada partida salen las 17 comunidades una vez. El botón «No lo sé» enseña la respuesta y cuenta como fallo. Al fallar se dice qué comunidad se tocó, y también en la lista «Para repasar». Un toque cuenta para la comunidad que está justo bajo el dedo. Al final se dan de una a tres estrellas y un mapa con todo lo conseguido.
 
 ## Estadísticas
 

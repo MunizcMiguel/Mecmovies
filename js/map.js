@@ -108,8 +108,22 @@ export function createMap({ onPick, label, sea = true } = {}) {
 
   if (onPick) {
     svg.classList.add('interactive');
+    // El toque cuenta donde se apoyó el dedo. Algunos móviles «ajustan» el clic
+    // hacia el elemento pulsable más cercano y, junto a una frontera, podían
+    // dar por tocada la comunidad vecina.
+    let down = null;
+    svg.addEventListener('pointerdown', (e) => {
+      down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+    });
+    const regionAt = (x, y) => {
+      const node = document.elementFromPoint(x, y)?.closest?.('[data-id]');
+      return node && svg.contains(node) ? node : null;
+    };
     const pick = (e) => {
-      const id = e.target.closest?.('[data-id]')?.getAttribute('data-id');
+      let node = e.target.closest?.('[data-id]');
+      if (e.type === 'click' && down && e.timeStamp - down.t < 2000) node = regionAt(down.x, down.y) ?? node;
+      down = null;
+      const id = node?.getAttribute('data-id');
       if (id) onPick(id);
     };
     svg.addEventListener('click', pick);
