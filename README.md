@@ -6,9 +6,11 @@ Aplicación web instalable (PWA) para aprender las 17 comunidades autónomas de 
 
 El mapa tiene mar con olas, barquitos y los países vecinos. Las animaciones son suaves y se desactivan si el sistema tiene activado «reducir movimiento».
 
-1. **Nombres**: contrarreloj de 60 segundos. Aparece el nombre de una comunidad y hay que tocarla en el mapa. Al acertar, la comunidad se rellena con su bandera, se le pone un contorno verde y aparece en pequeño una de sus costumbres (plato, fiesta, personaje u obra) para ir aprendiéndola.
+1. **Nombres**: aparece el nombre de una comunidad y hay que tocarla en el mapa, sin límite de tiempo (un cronómetro cuenta hacia adelante). Al acertar, la comunidad se rellena con su bandera, se le pone un contorno verde y aparece en pequeño una de sus costumbres (plato, fiesta, personaje u obra) para ir aprendiéndola.
 2. **Banderas**: aparece una bandera regional (dibujada en SVG) y hay que encontrar su comunidad. Al acertar, la comunidad se rellena con la bandera y su contorno se pone verde y grueso. Si se falla, la pantalla tiembla (y el móvil vibra, si lo permite) y se puede volver a intentar; al tercer fallo parpadea la comunidad correcta como pista.
 3. **Costumbres**: relacionar cada comunidad con su plato típico, su fiesta popular, un personaje histórico y una construcción u obra de arte. Cada pregunta sale en una tarjeta con un dibujo; al acertar, ese dibujo pasa a ser el fondo de la comunidad. Se puede practicar una sola temática o todas mezcladas. Tras cada respuesta aparece una nota breve para aprender.
+
+En el móvil en vertical el mapa ocupa todo el ancho de la pantalla y la tarjeta con la pregunta y el botón «No lo sé» flotan abajo a la derecha, sobre Argelia y el mar, sin tapar España. En horizontal y en el ordenador, la tarjeta va en una columna a la izquierda del mapa.
 
 En cada partida salen las 17 comunidades una vez. El botón «No lo sé» enseña la respuesta y cuenta como fallo. Al final se dan de una a tres estrellas y un mapa con todo lo conseguido.
 
@@ -19,7 +21,7 @@ Se guardan en el `localStorage` del navegador:
 - precisión por temática (nombres, banderas, platos, fiestas, personajes y obras);
 - historial de partidas (fecha, modo, aciertos, precisión y tiempo);
 - mapa de dominio: cada comunidad se colorea según tu porcentaje de aciertos, con filtro por temática;
-- récord del contrarreloj.
+- récord en Nombres (más aciertos y, a igualdad, menos tiempo).
 
 Las estadísticas son de cada dispositivo y navegador. Desde la pantalla de estadísticas se pueden **exportar** a un archivo e **importar** en otro dispositivo.
 

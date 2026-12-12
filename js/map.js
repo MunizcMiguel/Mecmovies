@@ -20,6 +20,8 @@ const ARCHIPELAGOS = new Set(['04', '05']);
 // Por debajo de este radio libre (unidades del mapa) el dibujo va en pegatina, no dentro.
 const SMALL = 22;
 const HIT_PAD = 8;
+// Margen que se recorta con setTight (el viewBox generado deja 16 unidades alrededor).
+const TIGHT = 12;
 
 const BOAT = `
   <path d="M-12,2 H12 L8,9 H-8 Z" fill="#e5483f" stroke="#3b2f2f" stroke-width="1.6" stroke-linejoin="round"/>
@@ -41,7 +43,8 @@ export function createMap({ onPick, label, sea = true } = {}) {
   root.className = sea ? 'map-root sea-map' : 'map-root';
   if (sea) root.innerHTML = '<div class="waves" aria-hidden="true"></div><div class="waves waves-2" aria-hidden="true"></div>';
 
-  const svg = el('svg', { viewBox: VIEWBOX.join(' '), class: 'map', role: 'group', 'aria-label': 'Mapa de España por comunidades autónomas' });
+  const viewBox = (m) => [VIEWBOX[0] + m, VIEWBOX[1] + m, VIEWBOX[2] - 2 * m, VIEWBOX[3] - 2 * m].join(' ');
+  const svg = el('svg', { viewBox: viewBox(0), class: 'map', role: 'group', 'aria-label': 'Mapa de España por comunidades autónomas' });
   const defs = el('defs');
   svg.append(defs);
 
@@ -193,6 +196,10 @@ export function createMap({ onPick, label, sea = true } = {}) {
     paths,
     decorate,
     clear,
+    /** Quita (o devuelve) el margen de mar alrededor para que el mapa se vea más grande. */
+    setTight(on) {
+      svg.setAttribute('viewBox', viewBox(on ? TIGHT : 0));
+    },
     /** Marca una comunidad con una clase de estado (ok, ko, wrong, reveal, hint…) */
     mark(id, cls, on = true) {
       paths[id]?.classList.toggle(cls, on);

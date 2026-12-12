@@ -129,10 +129,10 @@ export const BY_ID = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 export const THEMES = [
   { key: 'nombre', label: 'Nombres', chip: 'Nombres', icon: '🗺️' },
   { key: 'bandera', label: 'Banderas', chip: 'Banderas', icon: '🚩' },
-  { key: 'plato', label: 'Platos típicos', chip: 'Platos', short: 'Plato típico', icon: '🍲' },
-  { key: 'fiesta', label: 'Fiestas populares', chip: 'Fiestas', short: 'Fiesta popular', icon: '🎉' },
-  { key: 'personaje', label: 'Personajes históricos', chip: 'Personajes', short: 'Personaje histórico', icon: '👤' },
-  { key: 'obra', label: 'Construcciones y obras de arte', chip: 'Obras', short: 'Construcción u obra de arte', icon: '🏛️' },
+  { key: 'plato', label: 'Platos típicos', chip: 'Platos', short: 'Plato típico', card: 'Plato típico', icon: '🍲' },
+  { key: 'fiesta', label: 'Fiestas populares', chip: 'Fiestas', short: 'Fiesta popular', card: 'Fiesta', icon: '🎉' },
+  { key: 'personaje', label: 'Personajes históricos', chip: 'Personajes', short: 'Personaje histórico', card: 'Personaje', icon: '👤' },
+  { key: 'obra', label: 'Construcciones y obras de arte', chip: 'Obras', short: 'Construcción u obra de arte', card: 'Monumento', icon: '🏛️' },
 ];
 export const THEME = Object.fromEntries(THEMES.map((t) => [t.key, t]));
 export const CUSTOM_KEYS = ['plato', 'fiesta', 'personaje', 'obra'];

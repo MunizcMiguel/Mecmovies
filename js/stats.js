@@ -94,7 +94,7 @@ export function byRegion(theme = 'all', data = read()) {
   );
 }
 
-/** Mejor partida contrarreloj: más aciertos y, a igualdad, menos tiempo. */
+/** Mejor partida de «Nombres»: más aciertos y, a igualdad, menos tiempo. */
 export function bestNombres(data = read()) {
   return data.games
     .filter((g) => g.mode === 'nombres')

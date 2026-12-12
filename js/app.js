@@ -30,10 +30,8 @@ const go = (hash, replace = false) => {
   else location.hash = hash;
 };
 
-const TIME_LIMIT = 60_000;
-
 const MODES = {
-  nombres: { title: 'Nombres', icon: '🗺️', desc: '¿Dónde está? ¡Encuéntrala antes de que se acabe el tiempo! (60 s)' },
+  nombres: { title: 'Nombres', icon: '🗺️', desc: '¿Dónde está cada comunidad? Tómate el tiempo que necesites.' },
   banderas: { title: 'Banderas', icon: '🚩', desc: 'Mira la bandera y toca su comunidad. Si fallas, ¡otra oportunidad!' },
   costumbres: { title: 'Costumbres', icon: '🎭', desc: 'Comidas, fiestas, personajes y monumentos de cada comunidad.' },
 };
@@ -86,7 +84,7 @@ function renderHome() {
   const played = stats.getStats().games;
   const lastBy = (mode) => played.find((g) => g.mode === mode);
   const meta = {
-    nombres: best ? `🏆 Tu récord: ${best.ok}/17` : '¡Consigue tu primer récord!',
+    nombres: best ? `🏆 Tu récord: ${best.ok}/17 en ${fmtTime(best.ms)}` : '¡Consigue tu primer récord!',
     banderas: lastBy('banderas') ? `Última vez: ⭐ ${lastBy('banderas').ok}/17` : '¡Estrena este juego!',
     costumbres: lastBy('costumbres') ? `Última vez: ⭐ ${lastBy('costumbres').ok}/17` : '¡Estrena este juego!',
   };
@@ -200,12 +198,12 @@ function promptHTML(q, mode) {
     return `<div class="prompt-kicker">¿Dónde está…?</div><div class="prompt-main">${r.name}</div>`;
   }
   if (mode === 'banderas') {
-    return `<div class="prompt-kicker">¿De qué comunidad es esta bandera?</div><div class="prompt-flag">${flagSVG(q.id, 'Bandera regional')}</div>`;
+    return `<div class="prompt-kicker">¿De quién es esta bandera?</div><div class="prompt-flag">${flagSVG(q.id, 'Bandera regional')}</div>`;
   }
   const t = THEME[q.theme];
   return `<div class="prompt-art" style="background:${THEME_BG[q.theme]}">${drawingSVG(q.id, q.theme)}</div>
     <div class="prompt-text">
-      <div class="prompt-kicker"><span aria-hidden="true">${t.icon}</span> ${t.short}</div>
+      <div class="prompt-kicker"><span aria-hidden="true">${t.icon}</span> ${t.card}</div>
       <div class="prompt-main">${r[q.theme][0]}</div>
       <div class="prompt-ask">¿De qué comunidad es?</div>
     </div>`;
@@ -222,12 +220,10 @@ function startGame(mode, cat) {
   if (!MODES[mode]) return go('#/', true);
   if (mode === 'costumbres' && !CATS[cat]) cat = 'mix';
   if (mode !== 'costumbres') cat = null;
-  const timed = mode === 'nombres';
 
   const g = {
     mode,
     cat,
-    timed,
     queue: buildQueue(mode, cat),
     idx: 0,
     answers: [],
@@ -237,31 +233,68 @@ function startGame(mode, cat) {
     over: false,
   };
 
+  // Vertical: barra arriba y el mapa ocupa el resto; la tarjeta y «No lo sé» flotan abajo a la derecha.
+  // Horizontal: barra y tarjeta en una columna a la izquierda, mapa a la derecha.
   app.innerHTML = `
     <main class="screen game mode-${mode}">
-      <div class="game-side">
-        <header class="game-bar">
-          <button class="icon-btn" data-action="quit" aria-label="Salir de la partida">✕</button>
-          <div class="game-title">${MODES[mode].icon} ${modeLabel(mode, cat)}</div>
-          <div class="game-meta"><span class="progress"></span><span class="score"></span></div>
-        </header>
-        ${
-          timed
-            ? `<div class="timer" role="timer" aria-label="Tiempo restante"><div class="timer-fill"></div><span class="timer-text">60</span></div>`
-            : `<div class="clock" aria-hidden="true"></div>`
-        }
-        <section class="prompt ${mode === 'costumbres' ? 'with-art' : ''}" aria-live="polite"></section>
-        <div class="answer-row">
+      <header class="game-bar">
+        <button class="icon-btn" data-action="quit" aria-label="Salir de la partida">✕</button>
+        <div class="game-title">${MODES[mode].icon} ${modeLabel(mode, cat)}</div>
+        <div class="game-meta">
+          <span class="clock" role="timer" aria-label="Tiempo"></span>
+          <span class="progress"></span>
+          <span class="score"></span>
+        </div>
+      </header>
+      <div class="board">
+        <div class="map-wrap"></div>
+        <div class="dock">
           <div class="feedback" aria-live="assertive"></div>
+          <section class="prompt ${mode === 'costumbres' ? 'with-art' : ''}" aria-live="polite"></section>
           <button class="btn ghost small pass" data-action="pass">🤷 No lo sé</button>
         </div>
       </div>
-      <div class="map-wrap"></div>
     </main>`;
 
   const $ = (sel) => app.querySelector(sel);
   const map = createMap({ onPick: (id) => answer(id) });
   $('.map-wrap').append(map.root);
+
+  // En vertical la tarjeta flota abajo a la derecha y el aviso abajo a la izquierda. El mapa se hace todo lo
+  // grande que cabe sin que la tarjeta tape España: solo puede quedar sobre la esquina de Argelia y el mar
+  // (por debajo del 70 % del alto, a la derecha de Canarias). Si sobra alto, se centra.
+  const FREE_CORNER = 0.26;
+  let dockNeed = 0;
+  let boardWidth = 0;
+  const fitMap = () => {
+    const board = $('.board');
+    if (!board) return;
+    const style = map.svg.style;
+    if (getComputedStyle($('.dock')).position !== 'absolute') {
+      style.top = style.height = '';
+      map.svg.removeAttribute('preserveAspectRatio');
+      map.setTight(false);
+      return;
+    }
+    const b = board.getBoundingClientRect();
+    if (b.width !== boardWidth) {
+      boardWidth = b.width;
+      dockNeed = 0;
+    }
+    // Se usa el mayor alto visto para que el mapa no cambie de tamaño entre preguntas.
+    dockNeed = Math.max(dockNeed, b.bottom - $('.prompt').getBoundingClientRect().top);
+    map.setTight(true);
+    const { width: vw, height: vh } = map.svg.viewBox.baseVal;
+    const h = Math.max(140, Math.min((b.width * vh) / vw, b.height, (b.height - dockNeed) / (1 - FREE_CORNER)));
+    const feedbackSpace = b.width < 400 ? 130 : 108; // hueco bajo Canarias para el aviso más largo
+    const top = Math.max(0, Math.min((b.height - h) / 2, b.height - dockNeed - (1 - FREE_CORNER) * h, b.height - h - feedbackSpace));
+    map.svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+    style.top = `${Math.floor(top)}px`;
+    style.height = `${Math.floor(h)}px`;
+  };
+  const resize = new ResizeObserver(fitMap);
+  resize.observe($('.board'));
+  resize.observe($('.prompt'));
 
   const updateHud = () => {
     const ok = g.answers.filter((a) => a.ok).length;
@@ -277,15 +310,7 @@ function startGame(mode, cat) {
   const tick = () => {
     if (g.over) return;
     updateElapsed();
-    if (timed) {
-      const left = Math.max(0, TIME_LIMIT - g.elapsed);
-      $('.timer-fill').style.transform = `scaleX(${left / TIME_LIMIT})`;
-      $('.timer-text').textContent = `⏱️ ${Math.ceil(left / 1000)}`;
-      $('.timer').classList.toggle('low', left <= 10_000);
-      if (left <= 0) finish('time');
-    } else {
-      $('.clock').textContent = `⏱️ ${fmtTime(g.elapsed)}`;
-    }
+    $('.clock').textContent = `⏱️ ${fmtTime(g.elapsed)}`;
   };
   // El tiempo no corre mientras la app está en segundo plano.
   const onVisibility = () => {
@@ -300,6 +325,7 @@ function startGame(mode, cat) {
     g.over = true;
     clearInterval(interval);
     clearTimeout(advance);
+    resize.disconnect();
     document.removeEventListener('visibilitychange', onVisibility);
   };
 
@@ -311,11 +337,8 @@ function startGame(mode, cat) {
 
   const showPrompt = () => {
     $('.prompt').innerHTML = promptHTML(g.queue[g.idx], mode);
-    // En el contrarreloj el mensaje del acierto se queda a la vista mientras se juega la siguiente.
-    if (mode !== 'nombres' || !$('.feedback').classList.contains('is-ok')) {
-      $('.feedback').innerHTML = '';
-      $('.feedback').className = 'feedback';
-    }
+    $('.feedback').innerHTML = '';
+    $('.feedback').className = 'feedback';
     updateHud();
   };
 
@@ -379,9 +402,9 @@ function startGame(mode, cat) {
     }
     setFeedback(ok ? 'ok' : 'ko', html);
     updateHud();
-    const delay = { nombres: [0, 1000], banderas: [1100, 1700], costumbres: [1800, 2600] }[mode][ok ? 0 : 1];
-    if (delay) advance = setTimeout(next, delay);
-    else next();
+    // Pausa para ver el premio (o la respuesta correcta); tocar el mensaje la salta.
+    const delay = { nombres: [1400, 1300], banderas: [1100, 1700], costumbres: [1800, 2600] }[mode][ok ? 0 : 1];
+    advance = setTimeout(next, delay);
   }
 
   function next() {
@@ -394,19 +417,18 @@ function startGame(mode, cat) {
     }
     g.idx += 1;
     g.locked = false;
-    if (g.idx >= g.queue.length) finish('done');
+    if (g.idx >= g.queue.length) finish();
     else showPrompt();
   }
 
-  function finish(reason) {
+  function finish() {
     if (g.over) return;
     updateElapsed();
     cleanup();
     const prevBest = mode === 'nombres' ? stats.bestNombres() : null;
-    const ms = timed ? Math.min(g.elapsed, TIME_LIMIT) : g.elapsed;
-    const { game, saved } = stats.saveGame({ mode, cat, answers: g.answers, total: g.queue.length, ms });
+    const { game, saved } = stats.saveGame({ mode, cat, answers: g.answers, total: g.queue.length, ms: g.elapsed });
     const record = mode === 'nombres' && game.ok > 0 && (!prevBest || game.ok > prevBest.ok || (game.ok === prevBest.ok && game.ms < prevBest.ms));
-    lastResult = { mode, cat, reason, answers: g.answers, game, saved, record };
+    lastResult = { mode, cat, answers: g.answers, game, saved, record };
     go('#/resultado', true);
   }
 
@@ -447,7 +469,7 @@ function confetti(host) {
 }
 
 function renderResult(res) {
-  const { mode, cat, reason, answers, game, saved, record } = res;
+  const { mode, cat, answers, game, saved, record } = res;
   const p = pct(game.ok, game.n);
   const score = pct(game.ok, game.total) ?? 0;
   const stars = [30, 60, 90].filter((m) => score >= m).length;
@@ -464,12 +486,12 @@ function renderResult(res) {
   app.innerHTML = `
     <main class="screen result">
       <div class="result-head">
-        <p class="kicker">${MODES[mode]?.icon ?? ''} ${modeLabel(mode, cat)}${reason === 'time' ? ' · ⏰ ¡Se acabó el tiempo!' : ''}</p>
+        <p class="kicker">${MODES[mode]?.icon ?? ''} ${modeLabel(mode, cat)}</p>
         <h1>${RATING[stars].title}</h1>
         <p class="stars" aria-label="${stars} de 3 estrellas">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</p>
         <p class="hero">${game.ok}<span>/${game.total}</span></p>
         <p class="sub">${mode === 'banderas' ? 'acertadas a la primera' : 'aciertos'} · ${fmtPct(p)} de precisión · ${fmtTime(game.ms)}</p>
-        ${record ? '<p class="badge">🏆 ¡Nuevo récord en contrarreloj!</p>' : ''}
+        ${record ? '<p class="badge">🏆 ¡Nuevo récord en Nombres!</p>' : ''}
         ${saved ? '' : '<p class="warn">No se han podido guardar las estadísticas (almacenamiento del navegador lleno o bloqueado).</p>'}
       </div>
       <div class="result-map"></div>
@@ -540,7 +562,7 @@ function renderStats() {
       <section class="kpis">
         <div class="kpi"><span class="kpi-label">Partidas</span><span class="kpi-value">${games.length}</span></div>
         <div class="kpi"><span class="kpi-label">Precisión global</span><span class="kpi-value">${fmtPct(pct(totalOk, totalN))}</span><span class="kpi-sub">${totalOk} de ${totalN} respuestas</span></div>
-        <div class="kpi"><span class="kpi-label">Récord contrarreloj</span><span class="kpi-value">${best ? `${best.ok}/17` : '—'}</span><span class="kpi-sub">${best ? `en ${fmtTime(best.ms)}` : 'Juega a Nombres'}</span></div>
+        <div class="kpi"><span class="kpi-label">Récord en Nombres</span><span class="kpi-value">${best ? `${best.ok}/17` : '—'}</span><span class="kpi-sub">${best ? `en ${fmtTime(best.ms)}` : 'Juega a Nombres'}</span></div>
       </section>
 
       <section class="card">

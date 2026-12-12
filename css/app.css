@@ -782,13 +782,19 @@ h2 {
 
 /* ---------- partida ---------- */
 
+/*
+ * Vertical (por defecto): barra arriba y debajo el tablero a todo el ancho, con el mar hasta los bordes.
+ * El mapa va arriba (app.js ajusta su alto) y abajo a la derecha flotan la tarjeta de la pregunta y
+ * «No lo sé», sobre Argelia y el mar. El aviso de acierto/fallo aparece a su izquierda, bajo Canarias.
+ */
 .game {
   --c: var(--accent);
   --soft: var(--accent-soft);
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  gap: 12px;
+  gap: 8px;
+  padding: calc(8px + var(--safe-t)) calc(8px + var(--safe-r)) 0 calc(8px + var(--safe-l));
   overflow: hidden;
 }
 .game.mode-nombres {
@@ -825,21 +831,16 @@ h2 {
     transform: translateX(11px);
   }
 }
-.game-side {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: none;
-}
 .game-bar {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .game-title {
   flex: 1;
   min-width: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -847,12 +848,12 @@ h2 {
 }
 .game-meta {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .game-meta span {
-  padding: 2px 10px;
+  padding: 2px 9px;
   border: 2px solid var(--ink);
   border-radius: 999px;
   background: var(--paper);
@@ -861,82 +862,72 @@ h2 {
 .game-meta .score {
   background: #fff3c4;
 }
-.clock {
-  align-self: flex-end;
-  margin-top: -4px;
-  color: var(--ink-2);
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-.timer {
+.board {
   position: relative;
-  height: 30px;
-  border: 2.5px solid var(--ink);
-  border-radius: 999px;
-  background: var(--paper);
-  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-8px - var(--safe-r)) 0 calc(-8px - var(--safe-l));
 }
-.timer-fill {
+.map-wrap {
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(-45deg, var(--c) 0 14px, #5d9dfd 14px 28px);
-  transform-origin: left;
-  transition: transform 0.1s linear;
 }
-.timer.low .timer-fill {
-  background: repeating-linear-gradient(-45deg, var(--bad) 0 14px, #ff7b72 14px 28px);
+.game .sea-map {
+  border-width: 3px 0 0;
+  border-radius: 0;
+  box-shadow: none;
 }
-.timer.low {
-  animation: tick 0.5s ease-in-out infinite alternate;
-}
-@keyframes tick {
-  to {
-    transform: scale(1.03);
-  }
-}
-.timer-text {
+.dock {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 0 var(--ink), 0 0 3px rgba(0, 0, 0, 0.4);
+  right: calc(8px + var(--safe-r));
+  bottom: calc(10px + var(--safe-b));
+  width: calc(50% - 14px);
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
 }
 .prompt {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 14px 16px;
+  gap: 5px;
+  padding: 10px 10px 12px;
   border: 3px solid var(--ink);
-  border-radius: var(--radius);
+  border-radius: 18px;
   background: var(--paper);
-  box-shadow: 0 5px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
   text-align: center;
 }
 .prompt-kicker {
   align-self: center;
-  padding: 1px 12px;
+  max-width: 100%;
+  padding: 1px 10px;
   border-radius: 999px;
   background: var(--soft);
   color: var(--ink);
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 .prompt-main {
-  font-size: clamp(1.45rem, 5.4vw, 2.1rem);
+  font-size: clamp(1.15rem, 5.2vw, 1.6rem);
   font-weight: 700;
   line-height: 1.1;
+  overflow-wrap: anywhere;
   animation: pop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .prompt-ask {
+  display: none;
   color: var(--ink-2);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
 }
 .prompt-flag {
-  width: min(190px, 48vw);
+  width: 100%;
+  max-width: 220px;
   aspect-ratio: 3 / 2;
   animation: pop 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
@@ -945,33 +936,24 @@ h2 {
   border-radius: 8px;
 }
 /* Costumbres: tarjeta con dibujo + texto */
-.prompt.with-art {
-  flex-direction: row;
-  align-items: center;
-  gap: 14px;
-  padding: 12px;
-  text-align: left;
-}
 .prompt-art {
-  width: clamp(84px, 26vw, 120px);
+  width: 84px;
   aspect-ratio: 1;
   flex: none;
-  padding: 4px;
+  padding: 3px;
   border: 2.5px solid var(--ink);
-  border-radius: 18px;
+  border-radius: 16px;
   animation: pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .prompt-text {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
   min-width: 0;
 }
-.prompt.with-art .prompt-kicker {
-  align-self: flex-start;
-}
 .prompt.with-art .prompt-main {
-  font-size: clamp(1.2rem, 4.6vw, 1.6rem);
+  font-size: clamp(1.02rem, 4.4vw, 1.4rem);
 }
 .drawing {
   display: block;
@@ -984,30 +966,24 @@ h2 {
   height: 100%;
   border-radius: 4px;
 }
-.answer-row {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-}
+/* En vertical, el aviso va abajo a la izquierda (bajo Canarias), al lado de la tarjeta, sin tapar España. */
 .feedback {
-  flex: 1;
-  min-width: 0;
-  min-height: 52px;
-  display: flex;
+  position: absolute;
+  right: calc(100% + 12px);
+  bottom: 0;
+  width: 100%;
+  display: none;
   flex-direction: column;
   justify-content: center;
-  padding: 6px 14px;
-  border: 2.5px dashed var(--line);
-  border-radius: 16px;
-  font-size: 1rem;
-}
-.feedback:empty::before {
-  content: 'Toca el mapa 👆';
-  color: var(--ink-2);
-  font-size: 0.95rem;
+  padding: 6px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(59, 47, 47, 0.25);
+  font-size: 0.92rem;
+  line-height: 1.25;
 }
 .feedback.show {
-  border-style: solid;
+  display: flex;
   cursor: pointer;
   animation: pop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
@@ -1033,115 +1009,148 @@ h2 {
 .feedback .note {
   margin: 2px 0 0;
   color: var(--ink);
-  font-size: 0.88rem;
+  font-size: 0.8rem;
 }
 .feedback .note b {
   font-weight: 600;
 }
 .pass {
-  align-self: center;
+  align-self: flex-end;
   flex: none;
 }
-.map-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  padding-bottom: 5px;
+
+@media (orientation: portrait) and (max-height: 720px) {
+  .prompt-art {
+    width: 66px;
+  }
+  .prompt-flag {
+    max-width: 170px;
+  }
 }
 
-/* En horizontal (móvil girado, tableta, ordenador): panel a la izquierda y mapa a la derecha. */
+/* Horizontal (móvil girado, tableta, ordenador): columna con barra y tarjeta a la izquierda, mapa a la derecha. */
 @media (orientation: landscape) and (min-width: 640px) {
   .game {
-    flex-direction: row;
-    gap: 18px;
+    display: grid;
+    grid-template-columns: clamp(250px, 28vw, 340px) 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 12px 16px;
+    padding: calc(12px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
   }
-  .game-side {
-    width: clamp(250px, 30vw, 350px);
+  .game-bar {
+    grid-column: 1;
+    grid-row: 1;
+    flex-wrap: wrap;
+  }
+  .game-meta {
+    width: 100%;
+  }
+  .board {
+    display: contents;
+  }
+  .map-wrap {
+    position: relative;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-height: 0;
+    padding-bottom: 5px;
+  }
+  .game .sea-map {
+    border-width: 3px;
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+  }
+  .dock {
+    position: static;
+    grid-column: 1;
+    grid-row: 2;
+    width: auto;
+    max-width: none;
+    min-height: 0;
     overflow-y: auto;
     padding-bottom: 6px;
   }
-  .prompt {
-    padding: 18px 14px;
+  .dock .prompt {
+    order: 1;
+    padding: 16px 14px;
   }
-  .prompt-flag {
-    width: 100%;
-    max-width: 250px;
+  .dock .feedback {
+    position: static;
+    width: auto;
+    order: 2;
   }
-  .prompt.with-art {
-    flex-direction: column;
-    text-align: center;
-  }
-  .prompt.with-art .prompt-kicker {
+  .dock .pass {
+    order: 3;
     align-self: center;
   }
-  .prompt-art {
-    width: min(100%, 170px);
+  .prompt-kicker {
+    font-size: 0.9rem;
   }
-  .answer-row {
-    flex-direction: column;
+  .prompt-main {
+    font-size: clamp(1.3rem, 2.4vw, 2rem);
+  }
+  .prompt.with-art .prompt-main {
+    font-size: clamp(1.15rem, 2vw, 1.6rem);
+  }
+  .prompt-flag {
+    max-width: 250px;
+  }
+  .prompt-art {
+    width: min(100%, 160px);
+  }
+  .prompt-ask {
+    display: block;
   }
   .feedback {
-    min-height: 64px;
+    font-size: 1rem;
+  }
+  .feedback .note {
+    font-size: 0.88rem;
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .screen.game {
+  .game {
+    gap: 6px 14px;
     padding-top: calc(8px + var(--safe-t));
     padding-bottom: calc(8px + var(--safe-b));
   }
-  .game-side {
+  .game-bar {
     gap: 6px;
   }
-  .prompt {
+  .dock {
+    gap: 6px;
+  }
+  .dock .prompt {
     padding: 8px 10px;
   }
   .prompt-main {
-    font-size: 1.25rem;
+    font-size: 1.2rem;
   }
   .prompt-flag {
-    max-width: 140px;
-  }
-  .prompt-kicker {
-    font-size: 0.85rem;
+    max-width: 130px;
   }
   .prompt.with-art {
     flex-direction: row;
     gap: 10px;
     text-align: left;
   }
-  .prompt.with-art .prompt-kicker {
-    align-self: flex-start;
+  .prompt.with-art .prompt-text {
+    align-items: flex-start;
   }
   .prompt.with-art .prompt-main {
-    font-size: 1.1rem;
+    font-size: 1.05rem;
   }
   .prompt-art {
-    width: 76px;
+    width: 72px;
   }
-  .prompt-ask,
-  .clock {
+  .prompt-ask {
     display: none;
   }
-  .timer {
-    height: 24px;
-  }
-  .answer-row {
-    flex-direction: row;
-  }
   .feedback {
-    min-height: 44px;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
   }
   .feedback .note {
     font-size: 0.8rem;
-  }
-}
-@media (orientation: portrait) and (max-height: 700px) {
-  .prompt-art {
-    width: 76px;
-  }
-  .prompt {
-    padding: 10px 12px;
   }
 }
 
