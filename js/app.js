@@ -1,5 +1,6 @@
 import { REGIONS, BY_ID, THEMES, THEME, CUSTOM_KEYS } from './regions.js';
 import { flagSVG } from './flags.js';
+import { drawingSVG, THEME_BG } from './drawings.js';
 import { createMap } from './map.js';
 import * as stats from './stats.js';
 
@@ -23,6 +24,7 @@ const shuffle = (arr) => {
   }
   return a;
 };
+const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const go = (hash, replace = false) => {
   if (replace) location.replace(hash);
   else location.hash = hash;
@@ -31,10 +33,11 @@ const go = (hash, replace = false) => {
 const TIME_LIMIT = 60_000;
 
 const MODES = {
-  nombres: { title: 'Nombres', icon: '🗺️', desc: 'Contrarreloj de 60 segundos. Toca la comunidad que se pide en el mapa vacío.' },
-  banderas: { title: 'Banderas', icon: '🚩', desc: 'Aparece una bandera regional: encuentra su comunidad.' },
-  costumbres: { title: 'Costumbres', icon: '🎭', desc: 'Platos típicos, fiestas populares, personajes históricos y construcciones u obras de arte.' },
+  nombres: { title: 'Nombres', icon: '🗺️', desc: '¿Dónde está? ¡Encuéntrala antes de que se acabe el tiempo! (60 s)' },
+  banderas: { title: 'Banderas', icon: '🚩', desc: 'Mira la bandera y toca su comunidad. Si fallas, ¡otra oportunidad!' },
+  costumbres: { title: 'Costumbres', icon: '🎭', desc: 'Comidas, fiestas, personajes y monumentos de cada comunidad.' },
 };
+const CHEERS = ['¡Genial!', '¡Muy bien!', '¡Bravo!', '¡Eso es!', '¡Fenomenal!', '¡Perfecto!'];
 
 const CATS = {
   mix: { label: 'Todo mezclado', icon: '🎲' },
@@ -83,31 +86,32 @@ function renderHome() {
   const played = stats.getStats().games;
   const lastBy = (mode) => played.find((g) => g.mode === mode);
   const meta = {
-    nombres: best ? `Récord: ${best.ok}/17 en ${fmtTime(best.ms)}` : 'Sin récord todavía',
-    banderas: lastBy('banderas') ? `Última: ${lastBy('banderas').ok}/17` : 'Sin partidas todavía',
-    costumbres: lastBy('costumbres') ? `Última: ${lastBy('costumbres').ok}/17` : 'Sin partidas todavía',
+    nombres: best ? `🏆 Tu récord: ${best.ok}/17` : '¡Consigue tu primer récord!',
+    banderas: lastBy('banderas') ? `Última vez: ⭐ ${lastBy('banderas').ok}/17` : '¡Estrena este juego!',
+    costumbres: lastBy('costumbres') ? `Última vez: ⭐ ${lastBy('costumbres').ok}/17` : '¡Estrena este juego!',
   };
 
   app.innerHTML = `
     <main class="screen home">
+      <div class="sky" aria-hidden="true"><span class="sun"></span><span class="cloud c1"></span><span class="cloud c2"></span></div>
       <header class="home-top">
         <div class="brand">
-          <img src="icons/icon.svg" alt="" width="40" height="40">
-          <h1>Mapa España</h1>
+          <img src="icons/icon.svg" alt="" width="48" height="48">
+          <h1 class="title">Mapa <span>España</span></h1>
         </div>
         <div class="top-actions">
-          <button class="btn ghost small" data-action="install" ${installPrompt ? '' : 'hidden'}>Instalar</button>
+          <button class="btn ghost small" data-action="install" ${installPrompt ? '' : 'hidden'}>⬇️ Instalar</button>
           <button class="btn ghost small" data-action="fullscreen" ${canFullscreen() ? '' : 'hidden'}>⛶ ${document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>
         </div>
       </header>
       <div class="home-body">
         <section class="home-modes">
-          <p class="lead">Aprende las 17 comunidades autónomas. Elige un modo y juega.</p>
+          <p class="lead">¡Aprende las 17 comunidades autónomas jugando! 🎈</p>
           <div class="mode-list">
             ${Object.entries(MODES)
               .map(
                 ([key, m], i) => `
-              <button class="mode-card" data-mode="${key}">
+              <button class="mode-card mode-${key}" data-mode="${key}">
                 <span class="mode-num">${i + 1}</span>
                 <span class="mode-icon" aria-hidden="true">${m.icon}</span>
                 <span class="mode-text">
@@ -119,16 +123,16 @@ function renderHome() {
               )
               .join('')}
           </div>
-          <button class="btn secondary wide" data-action="stats">📊 Estadísticas</button>
-          ${isIOS() && !isStandalone() ? '<p class="hint">Para instalarla en iPhone o iPad: botón Compartir → «Añadir a pantalla de inicio».</p>' : ''}
+          <button class="btn secondary wide" data-action="stats">📊 Mis estadísticas</button>
+          ${isIOS() && !isStandalone() ? '<p class="ios-hint">Para instalarla en iPhone o iPad: botón Compartir → «Añadir a pantalla de inicio».</p>' : ''}
         </section>
         <div class="home-map" aria-hidden="true"></div>
       </div>
-      <footer class="credits">Límites autonómicos: © Instituto Geográfico Nacional (CC BY 4.0), vía es-atlas.</footer>
+      <footer class="credits">Límites autonómicos: © Instituto Geográfico Nacional (CC BY 4.0), vía es-atlas. Países vecinos: Natural Earth.</footer>
     </main>
     <dialog class="sheet" id="cat-dialog" aria-labelledby="cat-title">
       <form method="dialog">
-        <h2 id="cat-title">Costumbres: ¿qué quieres practicar?</h2>
+        <h2 id="cat-title">🎭 Costumbres: ¿qué quieres practicar?</h2>
         <div class="cat-list">
           ${Object.entries(CATS)
             .map(([k, c]) => `<button class="cat-btn" value="${k}"><span aria-hidden="true">${c.icon}</span>${c.label}</button>`)
@@ -139,8 +143,7 @@ function renderHome() {
     </dialog>`;
 
   const map = createMap();
-  map.svg.classList.add('decor');
-  app.querySelector('.home-map').append(map.svg);
+  app.querySelector('.home-map').append(map.root);
 
   const dialog = app.querySelector('#cat-dialog');
   dialog.addEventListener('close', () => {
@@ -182,7 +185,8 @@ function toggleFullscreen() {
 
 function buildQueue(mode, cat) {
   const regions = shuffle(REGIONS);
-  if (mode === 'nombres') return regions.map((r) => ({ id: r.id, theme: 'nombre' }));
+  // En «Nombres», al acertar se enseña en pequeño una costumbre de la comunidad.
+  if (mode === 'nombres') return regions.map((r) => ({ id: r.id, theme: 'nombre', sticker: pickOne(CUSTOM_KEYS) }));
   if (mode === 'banderas') return regions.map((r) => ({ id: r.id, theme: 'bandera' }));
   if (cat !== 'mix') return regions.map((r) => ({ id: r.id, theme: cat }));
   // Mezcla equilibrada: las cuatro temáticas aparecen casi el mismo número de veces.
@@ -199,7 +203,19 @@ function promptHTML(q, mode) {
     return `<div class="prompt-kicker">¿De qué comunidad es esta bandera?</div><div class="prompt-flag">${flagSVG(q.id, 'Bandera regional')}</div>`;
   }
   const t = THEME[q.theme];
-  return `<div class="prompt-kicker"><span aria-hidden="true">${t.icon}</span> ${t.short}</div><div class="prompt-main">${r[q.theme][0]}</div>`;
+  return `<div class="prompt-art" style="background:${THEME_BG[q.theme]}">${drawingSVG(q.id, q.theme)}</div>
+    <div class="prompt-text">
+      <div class="prompt-kicker"><span aria-hidden="true">${t.icon}</span> ${t.short}</div>
+      <div class="prompt-main">${r[q.theme][0]}</div>
+      <div class="prompt-ask">¿De qué comunidad es?</div>
+    </div>`;
+}
+
+// Decoración de una comunidad acertada, según el modo.
+function decorFor(mode, q) {
+  if (mode === 'nombres') return { flag: true, sticker: q.sticker, outline: 'ok' };
+  if (mode === 'banderas') return { flag: true, outline: 'ok' };
+  return { drawing: q.theme, outline: 'ok' };
 }
 
 function startGame(mode, cat) {
@@ -226,7 +242,7 @@ function startGame(mode, cat) {
       <div class="game-side">
         <header class="game-bar">
           <button class="icon-btn" data-action="quit" aria-label="Salir de la partida">✕</button>
-          <div class="game-title">${modeLabel(mode, cat)}</div>
+          <div class="game-title">${MODES[mode].icon} ${modeLabel(mode, cat)}</div>
           <div class="game-meta"><span class="progress"></span><span class="score"></span></div>
         </header>
         ${
@@ -234,21 +250,23 @@ function startGame(mode, cat) {
             ? `<div class="timer" role="timer" aria-label="Tiempo restante"><div class="timer-fill"></div><span class="timer-text">60</span></div>`
             : `<div class="clock" aria-hidden="true"></div>`
         }
-        <section class="prompt" aria-live="polite"></section>
-        <div class="feedback" aria-live="assertive"></div>
-        <button class="btn ghost small pass" data-action="pass">No lo sé</button>
+        <section class="prompt ${mode === 'costumbres' ? 'with-art' : ''}" aria-live="polite"></section>
+        <div class="answer-row">
+          <div class="feedback" aria-live="assertive"></div>
+          <button class="btn ghost small pass" data-action="pass">🤷 No lo sé</button>
+        </div>
       </div>
       <div class="map-wrap"></div>
     </main>`;
 
   const $ = (sel) => app.querySelector(sel);
   const map = createMap({ onPick: (id) => answer(id) });
-  $('.map-wrap').append(map.svg);
+  $('.map-wrap').append(map.root);
 
   const updateHud = () => {
     const ok = g.answers.filter((a) => a.ok).length;
     $('.progress').textContent = `${Math.min(g.idx + 1, g.queue.length)}/${g.queue.length}`;
-    $('.score').textContent = `✓ ${ok}`;
+    $('.score').textContent = `⭐ ${ok}`;
   };
 
   const updateElapsed = () => {
@@ -262,11 +280,11 @@ function startGame(mode, cat) {
     if (timed) {
       const left = Math.max(0, TIME_LIMIT - g.elapsed);
       $('.timer-fill').style.transform = `scaleX(${left / TIME_LIMIT})`;
-      $('.timer-text').textContent = Math.ceil(left / 1000);
+      $('.timer-text').textContent = `⏱️ ${Math.ceil(left / 1000)}`;
       $('.timer').classList.toggle('low', left <= 10_000);
       if (left <= 0) finish('time');
     } else {
-      $('.clock').textContent = fmtTime(g.elapsed);
+      $('.clock').textContent = `⏱️ ${fmtTime(g.elapsed)}`;
     }
   };
   // El tiempo no corre mientras la app está en segundo plano.
@@ -285,35 +303,85 @@ function startGame(mode, cat) {
     document.removeEventListener('visibilitychange', onVisibility);
   };
 
+  const setFeedback = (kind, html) => {
+    const fb = $('.feedback');
+    fb.className = `feedback show is-${kind}`;
+    fb.innerHTML = html;
+  };
+
   const showPrompt = () => {
     $('.prompt').innerHTML = promptHTML(g.queue[g.idx], mode);
-    $('.feedback').innerHTML = '';
-    $('.feedback').className = 'feedback';
+    // En el contrarreloj el mensaje del acierto se queda a la vista mientras se juega la siguiente.
+    if (mode !== 'nombres' || !$('.feedback').classList.contains('is-ok')) {
+      $('.feedback').innerHTML = '';
+      $('.feedback').className = 'feedback';
+    }
     updateHud();
+  };
+
+  // La pantalla tiembla (y el móvil vibra, si puede).
+  const shake = () => {
+    const screen = $('.game');
+    screen.classList.remove('shake');
+    void screen.offsetWidth;
+    screen.classList.add('shake');
+    navigator.vibrate?.([90, 50, 90]);
   };
 
   function answer(picked) {
     if (g.locked || g.over) return;
     const q = g.queue[g.idx];
     const ok = picked === q.id;
-    g.answers.push({ id: q.id, theme: q.theme, ok, picked });
+    const r = BY_ID[q.id];
+
+    // Banderas: si se falla, otra oportunidad.
+    if (mode === 'banderas' && picked && !ok) {
+      q.tries = (q.tries || 0) + 1;
+      shake();
+      map.flash(picked, 'wrong', 650);
+      if (q.tries >= 3) map.mark(q.id, 'hint');
+      setFeedback(
+        'retry',
+        `<strong>😮 ¡Uy! Esa no es. ¡Prueba otra vez!</strong>${q.tries >= 3 ? '<p class="note">Pista: mira la comunidad que parpadea 👀</p>' : ''}`,
+      );
+      g.locked = true;
+      advance = setTimeout(() => (g.locked = false), 350);
+      return;
+    }
+
+    const decor = ok ? decorFor(mode, q) : mode === 'banderas' ? { flag: true, outline: 'ko' } : null;
+    g.answers.push({ id: q.id, theme: q.theme, ok: ok && !q.tries, decor });
     g.locked = true;
+    map.mark(q.id, 'hint', false);
     if (ok) {
-      map.mark(q.id, 'ok');
+      map.decorate(q.id, decor);
+      map.burst(q.id);
     } else {
       if (picked) map.flash(picked, 'wrong', 650);
-      map.mark(q.id, 'reveal');
+      if (decor) map.decorate(q.id, decor);
+      else map.mark(q.id, 'reveal');
     }
-    const r = BY_ID[q.id];
-    const note = mode === 'costumbres' ? `<p class="note">${r[q.theme][1]}</p>` : '';
-    const fb = $('.feedback');
-    fb.className = `feedback show ${ok ? 'is-ok' : 'is-ko'}`;
-    fb.innerHTML = ok
-      ? `<strong><span aria-hidden="true">✓</span> ¡Correcto! ${r.name}</strong>${note}`
-      : `<strong><span aria-hidden="true">✗</span> ${picked ? 'No.' : ''} Era ${r.name}</strong>${note}`;
+
+    const cheer = pickOne(CHEERS);
+    let html;
+    if (mode === 'nombres') {
+      const t = THEME[q.sticker];
+      html = ok
+        ? `<strong>✓ ${cheer} ${r.name}</strong><p class="note"><span aria-hidden="true">${t.icon}</span> ${t.short}: <b>${r[q.sticker][0]}</b></p>`
+        : `<strong>✗ ${picked ? 'No. ' : ''}Era ${r.name}</strong>`;
+    } else if (mode === 'banderas') {
+      html = ok
+        ? `<strong>✓ ${cheer} Es la bandera de ${r.name}</strong>${q.tries ? `<p class="note">¡Lo conseguiste al intento ${q.tries + 1}!</p>` : ''}`
+        : `<strong>Era la bandera de ${r.name}</strong>`;
+    } else {
+      const note = `<p class="note">${r[q.theme][1]}</p>`;
+      html = ok ? `<strong>✓ ${cheer} ${r.name}</strong>${note}` : `<strong>✗ ${picked ? 'No. ' : ''}Era ${r.name}</strong>${note}`;
+    }
+    setFeedback(ok ? 'ok' : 'ko', html);
     updateHud();
-    const delay = { nombres: [450, 1100], banderas: [800, 1600], costumbres: [1700, 2600] }[mode][ok ? 0 : 1];
-    advance = setTimeout(next, delay);
+    const delay = { nombres: [0, 1000], banderas: [1100, 1700], costumbres: [1800, 2600] }[mode][ok ? 0 : 1];
+    if (delay) advance = setTimeout(next, delay);
+    else next();
   }
 
   function next() {
@@ -338,12 +406,12 @@ function startGame(mode, cat) {
     const ms = timed ? Math.min(g.elapsed, TIME_LIMIT) : g.elapsed;
     const { game, saved } = stats.saveGame({ mode, cat, answers: g.answers, total: g.queue.length, ms });
     const record = mode === 'nombres' && game.ok > 0 && (!prevBest || game.ok > prevBest.ok || (game.ok === prevBest.ok && game.ms < prevBest.ms));
-    lastResult = { mode, cat, reason, answers: g.answers, queue: g.queue, game, saved, record };
+    lastResult = { mode, cat, reason, answers: g.answers, game, saved, record };
     go('#/resultado', true);
   }
 
-  // Tocar la respuesta enseñada pasa antes a la siguiente pregunta.
-  $('.feedback').addEventListener('click', () => g.locked && next());
+  // Tocar el mensaje pasa antes a la siguiente pregunta.
+  $('.feedback').addEventListener('click', () => g.locked && $('.feedback').classList.contains('is-retry') === false && next());
   $('.game').addEventListener('click', (e) => {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action === 'pass') answer(null);
@@ -358,53 +426,74 @@ function startGame(mode, cat) {
 
 // ---------- resultado ----------
 
+const RATING = [
+  { title: '¡Sigue practicando! 💪', min: 0 },
+  { title: '¡Buen trabajo! 👍', min: 30 },
+  { title: '¡Muy bien! 🎉', min: 60 },
+  { title: '¡Increíble! 🏆', min: 90 },
+];
+
+function confetti(host) {
+  const colors = ['#ff6fb5', '#f6c445', '#3ccfcf', '#9b5de5', '#4caf50', '#ff7a1a', '#3d8bfd'];
+  const layer = document.createElement('div');
+  layer.className = 'confetti';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.innerHTML = Array.from(
+    { length: 36 },
+    (_, i) => `<i style="left:${(i * 97) % 100}%;background:${colors[i % colors.length]};animation-delay:${((i * 37) % 60) / 100}s;--drift:${((i * 53) % 80) - 40}px"></i>`,
+  ).join('');
+  host.append(layer);
+  setTimeout(() => layer.remove(), 4000);
+}
+
 function renderResult(res) {
   const { mode, cat, reason, answers, game, saved, record } = res;
   const p = pct(game.ok, game.n);
+  const score = pct(game.ok, game.total) ?? 0;
+  const stars = [30, 60, 90].filter((m) => score >= m).length;
   const misses = answers.filter((a) => !a.ok);
-  const title = reason === 'time' ? '¡Se acabó el tiempo!' : '¡Partida terminada!';
 
   const missItem = (a) => {
     const r = BY_ID[a.id];
-    if (mode === 'banderas') return `<li><span class="mini-flag">${flagSVG(a.id)}</span><span>${r.name}</span></li>`;
     if (mode === 'costumbres') {
-      const t = THEME[a.theme];
-      return `<li><span class="miss-icon" aria-hidden="true">${t.icon}</span><span><strong>${r[a.theme][0]}</strong> → ${r.name}<br><small>${r[a.theme][1]}</small></span></li>`;
+      return `<li><span class="mini-art" style="background:${THEME_BG[a.theme]}">${drawingSVG(a.id, a.theme)}</span><span><strong>${r[a.theme][0]}</strong> → ${r.name}<br><small>${r[a.theme][1]}</small></span></li>`;
     }
-    return `<li><span>${r.name}</span></li>`;
+    return `<li><span class="mini-flag">${flagSVG(a.id)}</span><span><strong>${r.name}</strong>${mode === 'banderas' && a.decor?.outline === 'ok' ? '<br><small>La encontraste, pero no a la primera.</small>' : ''}</span></li>`;
   };
 
   app.innerHTML = `
     <main class="screen result">
       <div class="result-head">
-        <p class="kicker">${modeLabel(mode, cat)}</p>
-        <h1>${title}</h1>
+        <p class="kicker">${MODES[mode]?.icon ?? ''} ${modeLabel(mode, cat)}${reason === 'time' ? ' · ⏰ ¡Se acabó el tiempo!' : ''}</p>
+        <h1>${RATING[stars].title}</h1>
+        <p class="stars" aria-label="${stars} de 3 estrellas">${[1, 2, 3].map((i) => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</p>
         <p class="hero">${game.ok}<span>/${game.total}</span></p>
-        <p class="sub">aciertos · ${fmtPct(p)} de precisión · ${fmtTime(game.ms)}</p>
+        <p class="sub">${mode === 'banderas' ? 'acertadas a la primera' : 'aciertos'} · ${fmtPct(p)} de precisión · ${fmtTime(game.ms)}</p>
         ${record ? '<p class="badge">🏆 ¡Nuevo récord en contrarreloj!</p>' : ''}
         ${saved ? '' : '<p class="warn">No se han podido guardar las estadísticas (almacenamiento del navegador lleno o bloqueado).</p>'}
       </div>
       <div class="result-map"></div>
-      <div class="legend-row" aria-hidden="true">
-        <span><i class="sw ok"></i>Acertada</span><span><i class="sw ko"></i>Fallada</span><span><i class="sw none"></i>Sin responder</span>
-      </div>
       ${
         misses.length
-          ? `<section class="review"><h2>Para repasar</h2><ul>${misses.map(missItem).join('')}</ul></section>`
+          ? `<section class="review"><h2>📚 Para repasar</h2><ul>${misses.map(missItem).join('')}</ul></section>`
           : game.n
             ? '<p class="perfect">¡Sin fallos! 🎉</p>'
             : ''
       }
       <div class="actions">
-        <button class="btn primary" data-action="again">Jugar otra vez</button>
+        <button class="btn primary" data-action="again">🔁 Jugar otra vez</button>
         <button class="btn secondary" data-action="stats">📊 Estadísticas</button>
-        <button class="btn ghost" data-action="home">Menú</button>
+        <button class="btn ghost" data-action="home">🏠 Menú</button>
       </div>
     </main>`;
 
   const map = createMap({ label: (id) => BY_ID[id].name });
-  for (const a of answers) map.mark(a.id, a.ok ? 'ok' : 'ko');
-  app.querySelector('.result-map').append(map.svg);
+  for (const a of answers) {
+    if (a.decor) map.decorate(a.id, a.decor);
+    else map.mark(a.id, 'ko');
+  }
+  app.querySelector('.result-map').append(map.root);
+  if (stars >= 2) confetti(app.querySelector('.result'));
 
   app.querySelector('.actions').addEventListener('click', (e) => {
     const action = e.target.closest('[data-action]')?.dataset.action;
@@ -441,7 +530,7 @@ function renderStats() {
     <main class="screen stats">
       <header class="page-bar">
         <button class="icon-btn" data-action="home" aria-label="Volver al menú">←</button>
-        <h1>Estadísticas</h1>
+        <h1>📊 Mis estadísticas</h1>
       </header>
       ${
         games.length
@@ -519,8 +608,8 @@ function renderStats() {
   const $ = (sel) => app.querySelector(sel);
 
   // Mapa de dominio
-  const map = createMap({ label: (id) => BY_ID[id].name });
-  $('.domain-map').append(map.svg);
+  const map = createMap({ label: (id) => BY_ID[id].name, sea: false });
+  $('.domain-map').append(map.root);
   map.svg.classList.add('choropleth');
   for (const p of Object.values(map.paths)) p.setAttribute('tabindex', '0');
 

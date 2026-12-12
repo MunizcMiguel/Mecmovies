@@ -4,11 +4,13 @@ Aplicación web instalable (PWA) para aprender las 17 comunidades autónomas de 
 
 ## Modos de juego
 
-1. **Nombres**: contrarreloj de 60 segundos. Aparece el nombre de una comunidad y hay que tocarla en el mapa vacío.
-2. **Banderas**: aparece una bandera regional (dibujada en SVG) y hay que encontrar su comunidad.
-3. **Costumbres**: relacionar cada comunidad con su plato típico, su fiesta popular, un personaje histórico y una construcción u obra de arte. Se puede practicar una sola temática o todas mezcladas. Tras cada respuesta aparece una nota breve para aprender.
+El mapa tiene mar con olas, barquitos y los países vecinos. Las animaciones son suaves y se desactivan si el sistema tiene activado «reducir movimiento».
 
-En cada partida salen las 17 comunidades una vez. El botón «No lo sé» enseña la respuesta y cuenta como fallo.
+1. **Nombres**: contrarreloj de 60 segundos. Aparece el nombre de una comunidad y hay que tocarla en el mapa. Al acertar, la comunidad se rellena con su bandera, se le pone un contorno verde y aparece en pequeño una de sus costumbres (plato, fiesta, personaje u obra) para ir aprendiéndola.
+2. **Banderas**: aparece una bandera regional (dibujada en SVG) y hay que encontrar su comunidad. Al acertar, la comunidad se rellena con la bandera y su contorno se pone verde y grueso. Si se falla, la pantalla tiembla (y el móvil vibra, si lo permite) y se puede volver a intentar; al tercer fallo parpadea la comunidad correcta como pista.
+3. **Costumbres**: relacionar cada comunidad con su plato típico, su fiesta popular, un personaje histórico y una construcción u obra de arte. Cada pregunta sale en una tarjeta con un dibujo; al acertar, ese dibujo pasa a ser el fondo de la comunidad. Se puede practicar una sola temática o todas mezcladas. Tras cada respuesta aparece una nota breve para aprender.
+
+En cada partida salen las 17 comunidades una vez. El botón «No lo sé» enseña la respuesta y cuenta como fallo. Al final se dan de una a tres estrellas y un mapa con todo lo conseguido.
 
 ## Estadísticas
 
@@ -39,6 +41,8 @@ Con el plan gratuito de GitHub, Pages solo funciona en repositorios **públicos*
 
 Una vez abierta, funciona sin conexión.
 
+La vibración al fallar solo funciona en los navegadores que la permiten (Chrome en Android, por ejemplo). En iPhone y iPad no hay vibración: solo tiembla la pantalla.
+
 ## Estructura
 
 | Archivo | Contenido |
@@ -46,12 +50,14 @@ Una vez abierta, funciona sin conexión.
 | `index.html` | Página base |
 | `manifest.webmanifest` | Manifiesto de la PWA (nombre, iconos, pantalla completa) |
 | `sw.js` | Service worker: guarda la app para usarla sin conexión |
-| `css/app.css` | Estilos |
+| `css/app.css` | Estilos y animaciones |
+| `fonts/` | Tipografía Fredoka (licencia SIL OFL) |
 | `js/app.js` | Pantallas, partidas y estadísticas |
 | `js/regions.js` | Comunidades, costumbres y temáticas |
 | `js/flags.js` | Banderas en SVG |
+| `js/drawings.js` | Dibujos de platos, fiestas, personajes y obras en SVG |
 | `js/map.js` | Componente del mapa |
-| `js/map-data.js` | Siluetas del mapa (generado) |
+| `js/map-data.js` | Siluetas del mapa, países vecinos y rótulos (generado) |
 | `js/stats.js` | Guardado de estadísticas en `localStorage` |
 | `icons/` | Iconos de la app |
 | `tools/` | Script que genera `js/map-data.js` |
@@ -70,4 +76,8 @@ Para probarla en local sirve cualquier servidor estático, por ejemplo `npx http
 
 ## Créditos
 
-Límites autonómicos: © Instituto Geográfico Nacional (CC BY 4.0), a través del paquete [es-atlas](https://github.com/martgnz/es-atlas). Proyección con Canarias en recuadro de [d3-composite-projections](https://github.com/rveciana/d3-composite-projections).
+- Límites autonómicos: © Instituto Geográfico Nacional (CC BY 4.0), a través del paquete [es-atlas](https://github.com/martgnz/es-atlas).
+- Países vecinos: [Natural Earth](https://www.naturalearthdata.com/) (dominio público), a través de [world-atlas](https://github.com/topojson/world-atlas).
+- Proyección con Canarias en recuadro: [d3-composite-projections](https://github.com/rveciana/d3-composite-projections).
+- Tipografía: [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL Open Font License 1.1, ver `fonts/OFL.txt`), a través de Fontsource.
+- Banderas y dibujos: hechos a mano en SVG para esta app.

@@ -189,6 +189,11 @@ const FLAGS = {
   '17': () => stripes(['#da121a', '#fff', '#00843d', '#fcdd09']),
 };
 
+/** Contenido SVG (sin la etiqueta <svg>) de una bandera, en un cuadro de 300×200. */
+export function flagInner(id) {
+  return FLAGS[id]();
+}
+
 export function flagSVG(id, label = '') {
   const aria = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
   return `<svg class="flag" viewBox="0 0 300 200" ${aria} preserveAspectRatio="xMidYMid meet">${FLAGS[id]()}<rect x="0.5" y="0.5" width="299" height="199" fill="none" stroke="rgba(0,0,0,.18)"/></svg>`;
